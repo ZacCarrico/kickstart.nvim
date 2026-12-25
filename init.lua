@@ -939,15 +939,20 @@ require('lazy').setup({
         -- gopls = {},
         pyright = {
           before_init = function(_, config)
-            -- Try to find poetry venv from the project root
             local root_dir = config.root_dir or vim.fn.getcwd()
+            -- poetry stores its venv outside the project, so ask poetry where it is
+            local venv = ''
             local handle = io.popen(string.format('cd "%s" && poetry env info -p 2>/dev/null', root_dir))
             if handle then
-              local venv = handle:read('*a'):gsub('%s+', '')
+              venv = handle:read('*a'):gsub('%s+', '')
               handle:close()
-              if venv ~= '' then
-                config.settings.python.pythonPath = venv .. '/bin/python'
-              end
+            end
+            -- uv, virtualenv and python -m venv all put it in the project
+            if venv == '' and vim.fn.isdirectory(root_dir .. '/.venv') == 1 then
+              venv = root_dir .. '/.venv'
+            end
+            if venv ~= '' then
+              config.settings.python.pythonPath = venv .. '/bin/python'
             end
           end,
         },
